@@ -35,8 +35,8 @@ CONNECTION_KEY = ConnectionKey(
 )
 
 
-@pytest.fixture
-async def alert_server() -> AsyncIterator[int]:
+@pytest.fixture(name="alert_server")
+async def fixture_alert_server() -> AsyncIterator[int]:
     """Serve a TLS endpoint that rejects every handshake with an alert."""
 
     async def handle(
