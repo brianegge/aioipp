@@ -10,6 +10,15 @@ Asynchronous Python client for Internet Printing Protocol (IPP).
 
 This package allows you to monitor printers that support the Internet Printing Protocol (IPP) programmatically.
 
+aioipp is a library with no user interface of its own. Its best-known use is
+the [Internet Printing Protocol integration](https://www.home-assistant.io/integrations/ipp/)
+in Home Assistant. The screenshot below is from Home Assistant, not from this
+package. It shows the printer state, toner levels and page counters that Home
+Assistant reads through aioipp for an HP Color LaserJet Pro MFP 3301. The Energy
+and Power rows come from a separate integration, not from IPP.
+
+<img src="https://raw.githubusercontent.com/brianegge/aioipp/main/docs/images/home-assistant-printer.png" alt="Home Assistant device page for an HP Color LaserJet Pro MFP 3301, showing printer state, cartridge levels and impression counters" width="385">
+
 ## Installation
 
 ```bash
