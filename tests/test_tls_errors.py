@@ -118,3 +118,50 @@ async def test_tls_error_without_reason() -> None:
         await _get_printer_attributes(ipp)
 
     assert err.value.reason == "connection reset during handshake"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        pytest.param({}, False, id="default"),
+        pytest.param({"verify_ssl": True}, True, id="verify_ssl"),
+    ],
+)
+async def test_ssl_argument_from_verify_ssl(
+    kwargs: dict[str, bool],
+    *,
+    expected: bool,
+) -> None:
+    """Test verify_ssl is passed through when no SSL context is given."""
+    session = AsyncMock(spec=ClientSession)
+    session.request.side_effect = ClientConnectorSSLError(
+        CONNECTION_KEY,
+        OSError("stop after the request is made"),
+    )
+    ipp = IPP("ipps://printer.example.com:631/ipp/print", session=session, **kwargs)
+
+    with pytest.raises(IPPConnectionTLSError):
+        await _get_printer_attributes(ipp)
+
+    assert session.request.call_args.kwargs["ssl"] is expected
+
+
+async def test_ssl_context_is_used() -> None:
+    """Test a caller's SSL context replaces the one built from verify_ssl."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    session = AsyncMock(spec=ClientSession)
+    session.request.side_effect = ClientConnectorSSLError(
+        CONNECTION_KEY,
+        OSError("stop after the request is made"),
+    )
+    ipp = IPP(
+        "ipps://printer.example.com:631/ipp/print",
+        session=session,
+        verify_ssl=True,
+        ssl_context=context,
+    )
+
+    with pytest.raises(IPPConnectionTLSError):
+        await _get_printer_attributes(ipp)
+
+    assert session.request.call_args.kwargs["ssl"] is context

@@ -6,7 +6,7 @@ from asyncio import timeout
 from dataclasses import dataclass
 from importlib import metadata
 from socket import gaierror
-from ssl import SSLCertVerificationError, SSLError
+from ssl import SSLCertVerificationError, SSLContext, SSLError
 from struct import error as structerror
 from typing import TYPE_CHECKING, Any
 
@@ -57,6 +57,9 @@ class IPP:
     verify_ssl: bool = False
     user_agent: str | None = None
     ipp_version: tuple[int, int] = DEFAULT_PROTO_VERSION
+    # Used for TLS instead of a context built from verify_ssl, e.g. to offer
+    # cipher suites an older printer needs. verify_ssl is ignored when set.
+    ssl_context: SSLContext | None = None
 
     _close_session: bool = False
     _printer_uri: str = ""
@@ -125,7 +128,11 @@ class IPP:
                     data=data,
                     params=params,
                     headers=headers,
-                    ssl=self.verify_ssl,
+                    ssl=(
+                        self.verify_ssl
+                        if self.ssl_context is None
+                        else self.ssl_context
+                    ),
                 )
         except TimeoutError as exc:
             raise IPPConnectionError(
