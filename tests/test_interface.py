@@ -2,7 +2,7 @@
 
 import pytest
 from aiohttp import ClientSession
-from aresponses import ResponsesMockServer
+from aiointercept import aiointercept
 
 from pyipp import IPP, Printer
 from pyipp.const import DEFAULT_PRINTER_ATTRIBUTES
@@ -20,17 +20,13 @@ MATCH_DEFAULT_HOST = f"{DEFAULT_PRINTER_HOST}:{DEFAULT_PRINTER_PORT}"
 
 
 @pytest.mark.asyncio
-async def test_printer(aresponses: ResponsesMockServer) -> None:
+async def test_printer(mock_aiointercept: aiointercept) -> None:
     """Test getting IPP printer information."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with ClientSession() as session:
@@ -42,17 +38,13 @@ async def test_printer(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_printer_update_logic(aresponses: ResponsesMockServer) -> None:
+async def test_printer_update_logic(mock_aiointercept: aiointercept) -> None:
     """Test getting updated IPP printer information."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
         repeat=2,
     )
 
@@ -69,17 +61,13 @@ async def test_printer_update_logic(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_raw(aresponses: ResponsesMockServer) -> None:
+async def test_raw(mock_aiointercept: aiointercept) -> None:
     """Test raw method is handled correctly."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with ClientSession() as session:

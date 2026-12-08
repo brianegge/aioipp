@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from aresponses import ResponsesMockServer
+from aiointercept import aiointercept
 
 from pyipp.__main__ import (
     EXIT_CONNECT_FAILED,
@@ -31,27 +31,23 @@ if TYPE_CHECKING:
 MATCH_DEFAULT_HOST = f"{DEFAULT_PRINTER_HOST}:{DEFAULT_PRINTER_PORT}"
 
 
-def _add_response(aresponses: ResponsesMockServer, body: bytes) -> None:
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=body,
-        ),
+def _add_response(mock_aiointercept: aiointercept, body: bytes) -> None:
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=body,
     )
 
 
 async def test_cli_success(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Test the CLI prints the parsed printer and saves the capture."""
     body = load_fixture_binary("get-printer-attributes-epsonxp6000.bin")
-    _add_response(aresponses, body)
+    _add_response(mock_aiointercept, body)
     output = tmp_path / "capture.bin"
 
     assert await run([DEFAULT_PRINTER_URI, "--output", str(output)]) == EXIT_OK
@@ -68,13 +64,13 @@ async def test_cli_success(
 
 
 async def test_cli_no_scrub(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Test --no-scrub saves and prints the response as received."""
     body = load_fixture_binary("get-printer-attributes-epsonxp6000.bin")
-    _add_response(aresponses, body)
+    _add_response(mock_aiointercept, body)
     output = tmp_path / "capture.bin"
 
     assert await run([DEFAULT_PRINTER_URI, "-o", str(output), "--no-scrub"]) == EXIT_OK
@@ -86,13 +82,13 @@ async def test_cli_no_scrub(
 
 
 async def test_cli_parse_failure(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Test the CLI still saves the capture and prints a traceback on failure."""
     body = load_fixture_binary("get-printer-attributes-epsonxp6000.bin")[:40]
-    _add_response(aresponses, body)
+    _add_response(mock_aiointercept, body)
     output = tmp_path / "capture.bin"
 
     assert await run([DEFAULT_PRINTER_URI, "-o", str(output)]) == EXIT_PARSE_FAILED
@@ -106,16 +102,15 @@ async def test_cli_parse_failure(
 
 
 async def test_cli_connection_failure(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Test the CLI reports connection problems without writing a capture."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(status=500, body=b"boom"),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=500,
+        body=b"boom",
     )
     output = tmp_path / "capture.bin"
 
@@ -126,14 +121,14 @@ async def test_cli_connection_failure(
 
 
 async def test_cli_default_output(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test the default capture file name is derived from the host."""
     monkeypatch.chdir(tmp_path)
     _add_response(
-        aresponses,
+        mock_aiointercept,
         load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 

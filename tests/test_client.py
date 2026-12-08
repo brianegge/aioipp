@@ -3,8 +3,8 @@
 import asyncio
 
 import pytest
-from aiohttp import ClientResponse, ClientSession
-from aresponses import Response, ResponsesMockServer
+from aiohttp import ClientSession
+from aiointercept import CallbackResult, aiointercept
 from multidict import CIMultiDict
 
 from pyipp import IPP
@@ -32,17 +32,13 @@ NON_STANDARD_PORT = 3333
 
 
 @pytest.mark.asyncio
-async def test_ipp_request(aresponses: ResponsesMockServer) -> None:
+async def test_ipp_request(mock_aiointercept: aiointercept) -> None:
     """Test IPP response is handled correctly."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with ClientSession() as session:
@@ -59,17 +55,13 @@ async def test_ipp_request(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_internal_session(aresponses: ResponsesMockServer) -> None:
+async def test_internal_session(mock_aiointercept: aiointercept) -> None:
     """Test IPP response is handled correctly."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with IPP(DEFAULT_PRINTER_URI) as ipp:
@@ -85,17 +77,13 @@ async def test_internal_session(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_request_port(aresponses: ResponsesMockServer) -> None:
+async def test_request_port(mock_aiointercept: aiointercept) -> None:
     """Test the IPP server running on non-standard port."""
-    aresponses.add(
-        f"{DEFAULT_PRINTER_HOST}:{NON_STANDARD_PORT}",
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{DEFAULT_PRINTER_HOST}:{NON_STANDARD_PORT}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with ClientSession() as session:
@@ -117,17 +105,13 @@ async def test_request_port(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_request_tls(aresponses: ResponsesMockServer) -> None:
+async def test_request_tls(mock_aiointercept: aiointercept) -> None:
     """Test the IPP server over TLS."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
-        ),
+    mock_aiointercept.post(
+        f"https://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
     )
 
     async with ClientSession() as session:
@@ -150,19 +134,17 @@ async def test_request_tls(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_timeout(aresponses: ResponsesMockServer) -> None:
+async def test_timeout(mock_aiointercept: aiointercept) -> None:
     """Test request timeout from the IPP server."""
 
     # Faking a timeout by sleeping
-    async def response_handler(_: ClientResponse) -> Response:
+    async def response_handler(*_: object, **__: object) -> CallbackResult:
         await asyncio.sleep(2)
-        return Response(body="Timeout!")
+        return CallbackResult(body="Timeout!")
 
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        response_handler,
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        callback=response_handler,
     )
 
     async with ClientSession() as session:
@@ -179,13 +161,12 @@ async def test_timeout(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_http_error404(aresponses: ResponsesMockServer) -> None:
+async def test_http_error404(mock_aiointercept: aiointercept) -> None:
     """Test HTTP 404 response handling."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(text="Not Found!", status=404),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Not Found!",
+        status=404,
     )
 
     async with ClientSession() as session:
@@ -202,17 +183,13 @@ async def test_http_error404(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_http_error426(aresponses: ResponsesMockServer) -> None:
+async def test_http_error426(mock_aiointercept: aiointercept) -> None:
     """Test HTTP 426 response handling."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            text="Upgrade Required",
-            headers={"Upgrade": "TLS/1.0, HTTP/1.1"},
-            status=426,
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Upgrade Required",
+        headers={"Upgrade": "TLS/1.0, HTTP/1.1"},
+        status=426,
     )
 
     async with ClientSession() as session:
@@ -229,17 +206,13 @@ async def test_http_error426(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_http_error406_upgrade_tls(aresponses: ResponsesMockServer) -> None:
+async def test_http_error406_upgrade_tls(mock_aiointercept: aiointercept) -> None:
     """Test HTTP 406 with an Upgrade: TLS header is treated as upgrade required."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            text="<html><body><h1>406 Not Acceptable</h1></body></html>",
-            headers={"Upgrade": "TLS/1.2, HTTP/1.1", "Content-Type": "text/html"},
-            status=406,
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="<html><body><h1>406 Not Acceptable</h1></body></html>",
+        headers={"Upgrade": "TLS/1.2, HTTP/1.1", "Content-Type": "text/html"},
+        status=406,
     )
 
     async with ClientSession() as session:
@@ -257,18 +230,14 @@ async def test_http_error406_upgrade_tls(aresponses: ResponsesMockServer) -> Non
 
 @pytest.mark.asyncio
 async def test_http_error406_upgrade_tls_separate_lines(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
 ) -> None:
     """Test TLS is found when Upgrade spans several field lines."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            text="Not Acceptable",
-            headers=CIMultiDict([("Upgrade", "h2c"), ("Upgrade", "TLS/1.2")]),
-            status=406,
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Not Acceptable",
+        headers=CIMultiDict([("Upgrade", "h2c"), ("Upgrade", "TLS/1.2")]),
+        status=406,
     )
 
     async with ClientSession() as session:
@@ -287,14 +256,13 @@ async def test_http_error406_upgrade_tls_separate_lines(
 
 @pytest.mark.asyncio
 async def test_http_error406_without_upgrade(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
 ) -> None:
     """Test HTTP 406 without an Upgrade header stays a response error."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(text="Not Acceptable", status=406),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Not Acceptable",
+        status=406,
     )
 
     async with ClientSession() as session:
@@ -312,18 +280,14 @@ async def test_http_error406_without_upgrade(
 
 @pytest.mark.asyncio
 async def test_http_error401_upgrade_tls_over_tls(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
 ) -> None:
     """Test a 4xx with an Upgrade: TLS header over TLS stays a response error."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            text="Unauthorized",
-            headers={"Upgrade": "TLS/1.2, HTTP/1.1"},
-            status=401,
-        ),
+    mock_aiointercept.post(
+        f"https://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Unauthorized",
+        headers={"Upgrade": "TLS/1.2, HTTP/1.1"},
+        status=401,
     )
 
     async with ClientSession() as session:
@@ -346,13 +310,12 @@ async def test_http_error401_upgrade_tls_over_tls(
 
 
 @pytest.mark.asyncio
-async def test_unexpected_response(aresponses: ResponsesMockServer) -> None:
+async def test_unexpected_response(mock_aiointercept: aiointercept) -> None:
     """Test unexpected response handling."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(text="Surprise!", status=200),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        body="Surprise!",
+        status=200,
     )
 
     async with ClientSession() as session:
@@ -369,17 +332,13 @@ async def test_unexpected_response(aresponses: ResponsesMockServer) -> None:
 
 
 @pytest.mark.asyncio
-async def test_ipp_error_0x0503(aresponses: ResponsesMockServer) -> None:
+async def test_ipp_error_0x0503(mock_aiointercept: aiointercept) -> None:
     """Test IPP Error 0x0503 response handling."""
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=load_fixture_binary("get-printer-attributes-error-0x0503.bin"),
-        ),
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-error-0x0503.bin"),
     )
 
     async with ClientSession() as session:
