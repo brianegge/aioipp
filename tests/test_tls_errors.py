@@ -1,6 +1,7 @@
 """Tests for reporting TLS handshake failures."""
 
 import asyncio
+from collections.abc import AsyncIterator
 import ssl
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
@@ -16,9 +17,6 @@ from aiohttp.client_reqrep import ConnectionKey
 from pyipp import IPP, IPPConnectionError, IPPConnectionTLSError
 from pyipp.const import DEFAULT_PRINTER_ATTRIBUTES
 from pyipp.enums import IppOperation
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
 
 # What a printer with no cipher suite in common sends back to the ClientHello:
 # a TLS 1.2 fatal alert, handshake_failure (40).
