@@ -1,9 +1,11 @@
 """Tests for reporting TLS handshake failures."""
 
 import asyncio
-from collections.abc import AsyncIterator
 import ssl
-from typing import TYPE_CHECKING
+
+# Imported at runtime: #111 reports a NameError for this name when it was
+# only imported under TYPE_CHECKING.
+from collections.abc import AsyncIterator  # noqa: TC003
 from unittest.mock import AsyncMock
 
 import pytest
