@@ -2,7 +2,10 @@
 
 import asyncio
 import ssl
-from typing import TYPE_CHECKING
+
+# Imported at runtime: #111 reports a NameError for this name when it was
+# only imported under TYPE_CHECKING.
+from collections.abc import AsyncIterator  # noqa: TC003
 from unittest.mock import AsyncMock
 
 import pytest
@@ -16,9 +19,6 @@ from aiohttp.client_reqrep import ConnectionKey
 from pyipp import IPP, IPPConnectionError, IPPConnectionTLSError
 from pyipp.const import DEFAULT_PRINTER_ATTRIBUTES
 from pyipp.enums import IppOperation
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
 
 # What a printer with no cipher suite in common sends back to the ClientHello:
 # a TLS 1.2 fatal alert, handshake_failure (40).
