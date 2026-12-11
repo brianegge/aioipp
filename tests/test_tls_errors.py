@@ -1,5 +1,9 @@
 """Tests for reporting TLS handshake failures."""
 
+# Postponed annotations keep AsyncIterator a string: pytest-asyncio 0.24-1.0
+# evaluates fixture annotations, which fails on a TYPE_CHECKING-only import.
+from __future__ import annotations
+
 import asyncio
 import ssl
 from typing import TYPE_CHECKING
