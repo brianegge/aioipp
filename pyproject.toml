@@ -31,7 +31,7 @@ python = "^3.14"
 yarl = ">=1.6.0"
 
 [tool.poetry.dev-dependencies]
-aresponses = "3.0.0"
+aiointercept = "1.0.0"
 codespell = "2.4.3"
 covdefaults = "2.3.0"
 coverage = {version = "7.18.0", extras = ["toml"]}

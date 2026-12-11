@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from aiohttp import ClientSession
-from aresponses import ResponsesMockServer
+from aiointercept import aiointercept
 
 from pyipp import IPP, IPPParseError
 from pyipp.__main__ import EXIT_OK, EXIT_PARSE_FAILED, run
@@ -58,16 +58,12 @@ UNSUPPORTED_PRINTER = (
 )
 
 
-def _add_response(aresponses: ResponsesMockServer, body: bytes) -> None:
-    aresponses.add(
-        MATCH_DEFAULT_HOST,
-        DEFAULT_PRINTER_PATH,
-        "POST",
-        aresponses.Response(
-            status=200,
-            headers={"Content-Type": "application/ipp"},
-            body=body,
-        ),
+def _add_response(mock_aiointercept: aiointercept, body: bytes) -> None:
+    mock_aiointercept.post(
+        f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=body,
     )
 
 
@@ -78,10 +74,10 @@ def _logged(error: BaseException) -> str:
 
 @pytest.mark.asyncio
 async def test_printer_parse_error_carries_scrubbed_response(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
 ) -> None:
     """A Printer that cannot be built reports the cause and the response."""
-    _add_response(aresponses, UNSUPPORTED_PRINTER)
+    _add_response(mock_aiointercept, UNSUPPORTED_PRINTER)
 
     async with ClientSession() as session:
         ipp = IPP(DEFAULT_PRINTER_URI, session=session)
@@ -102,11 +98,11 @@ async def test_printer_parse_error_carries_scrubbed_response(
 
 @pytest.mark.asyncio
 async def test_execute_parse_error_carries_scrubbed_response(
-    aresponses: ResponsesMockServer,
+    mock_aiointercept: aiointercept,
 ) -> None:
     """A response that cannot be parsed at all is attached too."""
     body = load_fixture_binary("get-printer-attributes-epsonxp6000.bin")[:40]
-    _add_response(aresponses, body)
+    _add_response(mock_aiointercept, body)
 
     async with ClientSession() as session:
         ipp = IPP(DEFAULT_PRINTER_URI, session=session)
