@@ -107,14 +107,16 @@ async def test_cli_connection_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Test the CLI reports connection problems without writing a capture."""
-    mock_aiointercept.post(
+    route = mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         status=500,
         body=b"boom",
+        content_type="text/plain",
     )
     output = tmp_path / "capture.bin"
 
     assert await run([DEFAULT_PRINTER_URI, "-o", str(output)]) == EXIT_CONNECT_FAILED
+    assert route.call_count == 1
 
     assert not output.exists()
     assert "Could not talk to the printer" in capsys.readouterr().err

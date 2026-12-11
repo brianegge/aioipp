@@ -1,10 +1,16 @@
 """Fixtures for aioipp tests."""
 
-# Imported at runtime: pytest-asyncio 0.26 resolves fixture annotations.
-from collections.abc import AsyncIterator  # noqa: TC003
+# Postponed annotations keep AsyncIterator a string: pytest-asyncio 0.24-1.0
+# evaluates fixture annotations, which fails on a TYPE_CHECKING-only import.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import pytest
 from aiointercept import aiointercept
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 
 @pytest.fixture(name="mock_aiointercept")

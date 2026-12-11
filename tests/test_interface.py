@@ -40,7 +40,7 @@ async def test_printer(mock_aiointercept: aiointercept) -> None:
 @pytest.mark.asyncio
 async def test_printer_update_logic(mock_aiointercept: aiointercept) -> None:
     """Test getting updated IPP printer information."""
-    mock_aiointercept.post(
+    route = mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         status=200,
         headers={"Content-Type": "application/ipp"},
@@ -58,6 +58,8 @@ async def test_printer_update_logic(mock_aiointercept: aiointercept) -> None:
         printer = await ipp.printer()
         assert printer
         assert isinstance(printer, Printer)
+
+    assert route.call_count == 2
 
 
 @pytest.mark.asyncio

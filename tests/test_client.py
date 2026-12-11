@@ -140,9 +140,9 @@ async def test_timeout(mock_aiointercept: aiointercept) -> None:
     # Faking a timeout by sleeping
     async def response_handler(*_: object, **__: object) -> CallbackResult:
         await asyncio.sleep(2)
-        return CallbackResult(body="Timeout!")
+        return CallbackResult(body="Timeout!", content_type="text/plain")
 
-    mock_aiointercept.post(
+    route = mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         callback=response_handler,
     )
@@ -158,14 +158,18 @@ async def test_timeout(mock_aiointercept: aiointercept) -> None:
                     },
                 },
             )
+    # aiointercept drops unmatched requests, which also raises
+    # IPPConnectionError: make sure the slow handler was what timed out.
+    assert route.call_count == 1
 
 
 @pytest.mark.asyncio
 async def test_http_error404(mock_aiointercept: aiointercept) -> None:
     """Test HTTP 404 response handling."""
-    mock_aiointercept.post(
+    route = mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Not Found!",
+        content_type="text/plain",
         status=404,
     )
 
@@ -180,6 +184,7 @@ async def test_http_error404(mock_aiointercept: aiointercept) -> None:
                     },
                 },
             )
+    assert route.call_count == 1
 
 
 @pytest.mark.asyncio
@@ -188,6 +193,7 @@ async def test_http_error426(mock_aiointercept: aiointercept) -> None:
     mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Upgrade Required",
+        content_type="text/plain",
         headers={"Upgrade": "TLS/1.0, HTTP/1.1"},
         status=426,
     )
@@ -236,6 +242,7 @@ async def test_http_error406_upgrade_tls_separate_lines(
     mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Not Acceptable",
+        content_type="text/plain",
         headers=CIMultiDict([("Upgrade", "h2c"), ("Upgrade", "TLS/1.2")]),
         status=406,
     )
@@ -262,6 +269,7 @@ async def test_http_error406_without_upgrade(
     mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Not Acceptable",
+        content_type="text/plain",
         status=406,
     )
 
@@ -286,6 +294,7 @@ async def test_http_error401_upgrade_tls_over_tls(
     mock_aiointercept.post(
         f"https://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Unauthorized",
+        content_type="text/plain",
         headers={"Upgrade": "TLS/1.2, HTTP/1.1"},
         status=401,
     )
@@ -315,6 +324,7 @@ async def test_unexpected_response(mock_aiointercept: aiointercept) -> None:
     mock_aiointercept.post(
         f"http://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
         body="Surprise!",
+        content_type="text/plain",
         status=200,
     )
 
