@@ -110,6 +110,9 @@ class IPP:
             "User-Agent": self.user_agent or f"PythonIPP/{VERSION}",
             "Content-Type": "application/ipp",
             "Accept": "application/ipp, text/plain, */*",
+            # Some printers (e.g. Xerox WorkCentre 6515) answer 406 to any
+            # request that offers compression, which aiohttp does by default.
+            "Accept-Encoding": "identity",
         }
 
         if self.session is None:
