@@ -55,6 +55,44 @@ async def test_ipp_request(mock_aiointercept: aiointercept) -> None:
 
 
 @pytest.mark.asyncio
+async def test_request_does_not_offer_compression(
+    mock_aiointercept: aiointercept,
+) -> None:
+    """Test requests ask for an uncompressed response.
+
+    Some printers answer 406 Not Acceptable to a request that offers
+    compression, which aiohttp otherwise does by default.
+    """
+    mock_aiointercept.post(
+        f"https://{MATCH_DEFAULT_HOST}{DEFAULT_PRINTER_PATH}",
+        status=200,
+        headers={"Content-Type": "application/ipp"},
+        body=load_fixture_binary("get-printer-attributes-epsonxp6000.bin"),
+    )
+
+    async with ClientSession() as session:
+        ipp = IPP(
+            host=DEFAULT_PRINTER_HOST,
+            port=DEFAULT_PRINTER_PORT,
+            tls=True,
+            base_path=DEFAULT_PRINTER_PATH,
+            session=session,
+        )
+        await ipp.execute(
+            IppOperation.GET_PRINTER_ATTRIBUTES,
+            {
+                "operation-attributes-tag": {
+                    "requested-attributes": DEFAULT_PRINTER_ATTRIBUTES,
+                },
+            },
+        )
+
+    request = mock_aiointercept.last_request
+    assert request is not None
+    assert request.headers.getall("Accept-Encoding") == ["identity"]
+
+
+@pytest.mark.asyncio
 async def test_internal_session(mock_aiointercept: aiointercept) -> None:
     """Test IPP response is handled correctly."""
     mock_aiointercept.post(
